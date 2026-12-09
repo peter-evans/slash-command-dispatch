@@ -169,6 +169,11 @@ async function run(): Promise<void> {
       if (pullRequest.body) {
         pullRequest.body = pullRequest.body.slice(0, 1000)
       }
+      // Auto-merge can store the full PR description as its commit message.
+      if (pullRequest.auto_merge?.commit_message) {
+        pullRequest.auto_merge.commit_message =
+          pullRequest.auto_merge.commit_message.slice(0, 1000)
+      }
       clientPayload['pull_request'] = pullRequest
     }
 
