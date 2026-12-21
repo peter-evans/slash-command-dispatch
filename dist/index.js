@@ -460,6 +460,7 @@ const command_helper_1 = __nccwpck_require__(7674);
 const github_helper_1 = __nccwpck_require__(2522);
 const utils = __importStar(__nccwpck_require__(9277));
 function run() {
+    var _a;
     return __awaiter(this, void 0, void 0, function* () {
         try {
             // Check required context properties exist (satisfy type checking)
@@ -572,6 +573,11 @@ function run() {
                 // Truncate the body to keep the size of the payload under the max
                 if (pullRequest.body) {
                     pullRequest.body = pullRequest.body.slice(0, 1000);
+                }
+                // Auto-merge can store the full PR description as its commit message.
+                if ((_a = pullRequest.auto_merge) === null || _a === void 0 ? void 0 : _a.commit_message) {
+                    pullRequest.auto_merge.commit_message =
+                        pullRequest.auto_merge.commit_message.slice(0, 1000);
                 }
                 clientPayload['pull_request'] = pullRequest;
             }
