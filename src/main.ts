@@ -125,21 +125,34 @@ async function run(): Promise<void> {
       )
 
     // Get the actor permission
-    const actorPermission = await githubHelper.getActorPermission(
-      github.context.repo,
-      github.context.actor
-    )
+    let actorPermission: utils.RepoPermission = 'none'
+    let permissionError = ''
+    try {
+      actorPermission = await githubHelper.getActorPermission(
+        github.context.repo,
+        github.context.actor
+      )
+    } catch (error) {
+      permissionError = `Failed to check the user's permission: ${utils.getErrorMessage(error)}`
+    }
     core.debug(`Actor permission: ${actorPermission}`)
 
     // Filter matching commands by the user's permission level
+    const matchCount = configMatches.length
     configMatches = configMatches.filter(function (cmd) {
       return actorHasPermission(actorPermission, cmd.permission)
     })
     core.debug(`Config matches on 'permission': ${inspect(configMatches)}`)
+    if (permissionError && configMatches.length < matchCount) {
+      // This doesn't stop the run, so commands that anyone can use still go out
+      core.setFailed(permissionError)
+    }
     if (configMatches.length == 0) {
-      core.info(
-        `Command '${commandTokens[0]}' is not configured for the user's permission level '${actorPermission}'.`
-      )
+      if (!permissionError) {
+        core.info(
+          `Command '${commandTokens[0]}' is not configured for the user's permission level '${actorPermission}'.`
+        )
+      }
       return
     }
 
