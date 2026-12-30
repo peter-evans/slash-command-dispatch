@@ -325,14 +325,16 @@ class GitHubHelper {
                 return 'none';
             }
             catch (error) {
-                const message = utils.getErrorMessage(error);
+                // The error can include the token, so only pass on a message without it
+                const { token } = (yield this.octokit.auth());
+                const message = utils.getErrorMessage(error).split(token).join('***');
                 core.debug(`REST API permission check failed: ${message}`);
                 // Some accounts that can comment, such as Copilot, aren't users
                 const { status } = error;
                 if (status == 404 && message.includes('is not a user')) {
                     return 'none';
                 }
-                throw error;
+                throw new Error(message);
             }
         });
     }
@@ -566,7 +568,7 @@ function run() {
             });
             core.debug(`Config matches on 'permission': ${(0, util_1.inspect)(configMatches)}`);
             if (permissionError && configMatches.length < matchCount) {
-                // This doesn't stop the run, so commands that anyone can use still go out
+                // This doesn't stop the run, which still tries commands open to anyone
                 core.setFailed(permissionError);
             }
             if (configMatches.length == 0) {
