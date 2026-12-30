@@ -325,8 +325,16 @@ class GitHubHelper {
                 return 'none';
             }
             catch (error) {
-                core.debug(`REST API permission check failed: ${utils.getErrorMessage(error)}`);
-                return 'none';
+                // The error can include the token, so only pass on a message without it
+                const { token } = (yield this.octokit.auth());
+                const message = utils.getErrorMessage(error).split(token).join('***');
+                core.debug(`REST API permission check failed: ${message}`);
+                // Some accounts that can comment, such as Copilot, aren't users
+                const { status } = error;
+                if (status == 404 && message.includes('is not a user')) {
+                    return 'none';
+                }
+                throw new Error(message);
             }
         });
     }
@@ -544,15 +552,29 @@ function run() {
             if (inputs.reactions)
                 yield githubHelperReaction.tryAddReaction(github.context.repo, commentId, 'eyes');
             // Get the actor permission
-            const actorPermission = yield githubHelper.getActorPermission(github.context.repo, github.context.actor);
+            let actorPermission = 'none';
+            let permissionError = '';
+            try {
+                actorPermission = yield githubHelper.getActorPermission(github.context.repo, github.context.actor);
+            }
+            catch (error) {
+                permissionError = `Failed to check the user's permission: ${utils.getErrorMessage(error)}`;
+            }
             core.debug(`Actor permission: ${actorPermission}`);
             // Filter matching commands by the user's permission level
+            const matchCount = configMatches.length;
             configMatches = configMatches.filter(function (cmd) {
                 return (0, command_helper_1.actorHasPermission)(actorPermission, cmd.permission);
             });
             core.debug(`Config matches on 'permission': ${(0, util_1.inspect)(configMatches)}`);
+            if (permissionError && configMatches.length < matchCount) {
+                // This doesn't stop the run, which still tries commands open to anyone
+                core.setFailed(permissionError);
+            }
             if (configMatches.length == 0) {
-                core.info(`Command '${commandTokens[0]}' is not configured for the user's permission level '${actorPermission}'.`);
+                if (!permissionError) {
+                    core.info(`Command '${commandTokens[0]}' is not configured for the user's permission level '${actorPermission}'.`);
+                }
                 return;
             }
             // Determined that the command should be dispatched
