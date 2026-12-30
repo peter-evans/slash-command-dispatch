@@ -1,6 +1,10 @@
+import * as core from '@actions/core'
+import {inspect} from 'util'
 import {GitHubHelper} from '../lib/github-helper'
 
+const token = 'my-secret-token'
 const mockOctokit = {
+  auth: jest.fn(() => Promise.resolve({token})),
   rest: {
     repos: {
       getCollaboratorPermissionLevel: jest.fn()
@@ -17,7 +21,7 @@ describe('getActorPermission', () => {
     'https://docs.github.com/rest/collaborators/collaborators#get-repository-permissions-for-a-user'
 
   const getActorPermission = () =>
-    new GitHubHelper('token').getActorPermission(
+    new GitHubHelper(token).getActorPermission(
       {owner: 'octo', repo: 'demo'},
       'actor'
     )
@@ -62,9 +66,21 @@ describe('getActorPermission', () => {
       `Resource not accessible by personal access token - ${docsUrl}`
     ],
     ['the connection fails', 500, 'connect ECONNREFUSED 127.0.0.1:443']
-  ])('throws the error when %s', async (_, status, message) => {
-    const error = makeRequestError(status, message)
-    getCollaboratorPermissionLevel.mockRejectedValue(error)
-    await expect(getActorPermission()).rejects.toBe(error)
+  ])('throws the reason when %s', async (_, status, message) => {
+    getCollaboratorPermissionLevel.mockRejectedValue(
+      makeRequestError(status, message)
+    )
+    await expect(getActorPermission()).rejects.toThrow(new Error(message))
+  })
+
+  test('does not give away the token when an error includes it', async () => {
+    const debug = jest.spyOn(core, 'debug')
+    getCollaboratorPermissionLevel.mockRejectedValue(
+      makeRequestError(500, `"token ${token}" is not valid`)
+    )
+    const error = await getActorPermission().catch(e => e)
+    expect(error.message).toEqual('"token ***" is not valid')
+    expect(inspect(error)).not.toContain(token)
+    expect(inspect(debug.mock.calls)).not.toContain(token)
   })
 })

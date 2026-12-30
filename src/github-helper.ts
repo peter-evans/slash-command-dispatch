@@ -78,14 +78,16 @@ export class GitHubHelper {
 
       return 'none'
     } catch (error) {
-      const message = utils.getErrorMessage(error)
+      // The error can include the token, so only pass on a message without it
+      const {token} = (await this.octokit.auth()) as {token: string}
+      const message = utils.getErrorMessage(error).split(token).join('***')
       core.debug(`REST API permission check failed: ${message}`)
       // Some accounts that can comment, such as Copilot, aren't users
       const {status} = error as {status?: number}
       if (status == 404 && message.includes('is not a user')) {
         return 'none'
       }
-      throw error
+      throw new Error(message)
     }
   }
 

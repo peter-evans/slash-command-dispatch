@@ -144,7 +144,7 @@ async function run(): Promise<void> {
     })
     core.debug(`Config matches on 'permission': ${inspect(configMatches)}`)
     if (permissionError && configMatches.length < matchCount) {
-      // This doesn't stop the run, so commands that anyone can use still go out
+      // This doesn't stop the run, which still tries commands open to anyone
       core.setFailed(permissionError)
     }
     if (configMatches.length == 0) {

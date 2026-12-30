@@ -121,7 +121,7 @@ From the least to greatest permission level they are `none`, `read`, `triage`, `
 Setting `write` as the required permission level means that any user with `write`, `maintain` or `admin` permission level will be able to execute commands.
 
 If the user's permission can't be checked, for example because the `token` is wrong or can't access the repository where the comment was made, commands that require a permission level are not dispatched and the run fails.
-Commands set to `none` are still dispatched.
+Commands set to `none` don't need the check, so the action still tries to dispatch them. That uses the same `token`, so it can fail too.
 
 Note that `read`, `triage` and `maintain` are only applicable to organization repositories.
 For repositories owned by a user account there are only two permission levels, the repository owner (`admin`) and collaborators (`write`).
