@@ -650,7 +650,7 @@ const plugin_paginate_rest_1 = __nccwpck_require__(3779);
 const plugin_rest_endpoint_methods_1 = __nccwpck_require__(4935);
 const http_proxy_agent_1 = __nccwpck_require__(1970);
 const https_proxy_agent_1 = __nccwpck_require__(3669);
-exports.Octokit = core_1.Octokit.plugin(plugin_paginate_rest_1.paginateRest, plugin_rest_endpoint_methods_1.restEndpointMethods, autoProxyAgent);
+exports.Octokit = core_1.Octokit.plugin(plugin_paginate_rest_1.paginateRest, plugin_rest_endpoint_methods_1.restEndpointMethods, autoProxyAgent, checkReplies);
 // Octokit plugin to support the http_proxy and https_proxy environment variable
 function autoProxyAgent(octokit) {
     const http_proxy_address = process.env['http_proxy'] || process.env['HTTP_PROXY'];
@@ -661,6 +661,16 @@ function autoProxyAgent(octokit) {
         }
         else if (options.baseUrl.startsWith('https://') && https_proxy_address) {
             options.request.agent = new https_proxy_agent_1.HttpsProxyAgent(https_proxy_address);
+        }
+    });
+}
+// Octokit plugin to fail if a reply can't be read. If the connection drops
+// partway through a reply, Octokit returns the text that it has, not an error.
+// Only GET is checked, because other requests have already changed something.
+function checkReplies(octokit) {
+    octokit.hook.after('request', ({ data, url }, { method }) => {
+        if (method === 'GET' && typeof data === 'string') {
+            throw new Error(`Failed to read the reply from ${url}`);
         }
     });
 }
