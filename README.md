@@ -163,7 +163,7 @@ Note that in order to read the step outputs the action step must have an id.
             deploy
 
       - name: Reply if the command was not dispatched
-        if: steps.scd.outputs.dispatched == 'false' && startsWith(github.event.comment.body, '/')
+        if: steps.scd.outputs.dispatched == 'false' && !steps.scd.outputs.error-message && startsWith(github.event.comment.body, '/')
         uses: peter-evans/create-or-update-comment@v5
         with:
           issue-number: ${{ github.event.issue.number }}
