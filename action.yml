@@ -38,6 +38,8 @@ inputs:
   config-from-file:
     description: 'JSON configuration from a file for commands.'
 outputs:
+  dispatched:
+    description: 'Whether the command was dispatched at least once; `true` or `false`.'
   error-message:
     description: 'Validation errors when using `workflow` dispatch.'
 runs:
