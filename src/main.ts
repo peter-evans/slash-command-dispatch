@@ -76,7 +76,9 @@ async function run(): Promise<void> {
     })
     core.debug(`Config matches on 'command': ${inspect(configMatches)}`)
     if (configMatches.length == 0) {
-      core.info(`Command '${commandTokens[0]}' is not registered for dispatch.`)
+      core.info(
+        `Command '${utils.escapeCommands(commandTokens[0])}' is not registered for dispatch.`
+      )
       return
     }
 
