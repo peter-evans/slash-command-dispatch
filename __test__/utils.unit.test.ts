@@ -1,5 +1,19 @@
 import * as utils from '../lib/utils'
 
+describe('escapeCommands', () => {
+  test('puts a space inside the start of a workflow command', async () => {
+    expect(utils.escapeCommands('::warning::text')).toEqual(': :warning: :text')
+    expect(utils.escapeCommands('a\r:::b')).toEqual('a\r: : :b')
+    expect(utils.escapeCommands('a ##[b]c')).toEqual('a ## [b]c')
+    expect(utils.escapeCommands('###[b]')).toEqual('### [b]')
+  })
+
+  test('does not change any other text', async () => {
+    const text = 'main: 1 file, #2 [ok] # [x]'
+    expect(utils.escapeCommands(text)).toEqual(text)
+  })
+})
+
 describe('getErrorMessage', () => {
   const url = 'https://ghe.example.com/api/v3/repos/octo/demo/dispatches'
 

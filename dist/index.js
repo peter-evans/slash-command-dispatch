@@ -518,7 +518,7 @@ function run() {
             });
             core.debug(`Config matches on 'command': ${(0, util_1.inspect)(configMatches)}`);
             if (configMatches.length == 0) {
-                core.info(`Command '${commandTokens[0]}' is not registered for dispatch.`);
+                core.info(`Command '${utils.escapeCommands(commandTokens[0])}' is not registered for dispatch.`);
                 return;
             }
             // Filter matching commands by issue type
@@ -718,7 +718,7 @@ var __importStar = (this && this.__importStar) || function (mod) {
     return result;
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.getErrorMessage = exports.getStringAsArray = exports.getInputAsArray = void 0;
+exports.getErrorMessage = exports.escapeCommands = exports.getStringAsArray = exports.getInputAsArray = void 0;
 const core = __importStar(__nccwpck_require__(7484));
 function getInputAsArray(name, options) {
     return getStringAsArray(core.getInput(name, options));
@@ -731,6 +731,13 @@ function getStringAsArray(str) {
         .filter(x => x !== '');
 }
 exports.getStringAsArray = getStringAsArray;
+// Puts a space inside '::' and '##[', so that the runner never takes the text
+// for a workflow command. Use it for anything in the log that comes from
+// somewhere else, such as comments.
+function escapeCommands(text) {
+    return text.replace(/:(?=:)|##(?=\[)/g, '$& ');
+}
+exports.escapeCommands = escapeCommands;
 /* eslint-disable  @typescript-eslint/no-explicit-any */
 // Octokit gives no message when it can't connect to any of a host's addresses.
 // The reason for each address is in the AggregateError that caused the failure.

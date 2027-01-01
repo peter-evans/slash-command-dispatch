@@ -17,6 +17,13 @@ export function getStringAsArray(str: string): string[] {
     .filter(x => x !== '')
 }
 
+// Puts a space inside '::' and '##[', so that the runner never takes the text
+// for a workflow command. Use it for anything in the log that comes from
+// somewhere else, such as comments.
+export function escapeCommands(text: string): string {
+  return text.replace(/:(?=:)|##(?=\[)/g, '$& ')
+}
+
 /* eslint-disable  @typescript-eslint/no-explicit-any */
 // Octokit gives no message when it can't connect to any of a host's addresses.
 // The reason for each address is in the AggregateError that caused the failure.

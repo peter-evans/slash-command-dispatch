@@ -6,7 +6,7 @@ import {tmpdir} from 'os'
 import {join} from 'path'
 
 // These run the build, because importing main.ts runs the action.
-describe('dispatched output', () => {
+describe('main tests', () => {
   const dir = mkdtempSync(join(tmpdir(), 'slash-command-dispatch-'))
   const eventPath = join(dir, 'event.json')
   const outputPath = join(dir, 'output')
@@ -68,20 +68,33 @@ describe('dispatched output', () => {
     ['true', 'every dispatch works', '/deploy', [204, 204], 0],
     ['false', 'the first dispatch fails', '/deploy', [404], 1],
     ['true', 'a later dispatch fails', '/deploy', [204, 404], 1]
-  ])('is "%s" when %s', async (expected, _, comment, replies, exitCode) => {
-    expect(await runAction(comment, replies)).toMatchObject({exitCode})
-    expect(readFileSync(outputPath, 'utf8')).toMatch(
-      new RegExp(`^dispatched<<(.+)\n${expected}\n\\1\n$`)
-    )
-    expect(dispatchReplies).toEqual([])
-  })
+  ])(
+    'dispatched output is "%s" when %s',
+    async (expected, _, comment, replies, exitCode) => {
+      expect(await runAction(comment, replies)).toMatchObject({exitCode})
+      expect(readFileSync(outputPath, 'utf8')).toMatch(
+        new RegExp(`^dispatched<<(.+)\n${expected}\n\\1\n$`)
+      )
+      expect(dispatchReplies).toEqual([])
+    }
+  )
 
-  test('only causes a warning if it cannot be set', async () => {
+  test('dispatched output only causes a warning if it cannot be set', async () => {
     const missingPath = join(dir, 'missing')
     expect(await runAction('/deploy', [204, 204], missingPath)).toEqual({
       exitCode: 0,
       stdout: expect.stringContaining(
         `::warning::Failed to set the 'dispatched' output: Missing file at path: ${missingPath}`
+      )
+    })
+  })
+
+  test('an unknown command is logged as plain text', async () => {
+    const comment = '/"text\r::warning::text ##[warning]text"'
+    expect(await runAction(comment, [])).toEqual({
+      exitCode: 0,
+      stdout: expect.stringContaining(
+        `Command '"text\r: :warning: :text ## [warning]text"' is not registered for dispatch.`
       )
     })
   })
