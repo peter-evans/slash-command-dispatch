@@ -13,6 +13,7 @@ import {GitHubHelper, ClientPayload} from './github-helper'
 import * as utils from './utils'
 
 async function run(): Promise<void> {
+  let dispatched = false
   try {
     // Check required context properties exist (satisfy type checking)
     if (
@@ -202,6 +203,7 @@ async function run(): Promise<void> {
       )
       // Dispatch the command
       await githubHelper.createDispatch(cmd, clientPayload)
+      dispatched = true
     }
 
     // Add the "rocket" reaction to the comment
@@ -226,6 +228,15 @@ async function run(): Promise<void> {
       core.warning(message)
     } else {
       core.setFailed(message)
+    }
+  } finally {
+    try {
+      core.setOutput('dispatched', dispatched)
+    } catch (error) {
+      // The action still does its job without this output, so don't fail the run
+      core.warning(
+        `Failed to set the 'dispatched' output: ${utils.getErrorMessage(error)}`
+      )
     }
   }
 }

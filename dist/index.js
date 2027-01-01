@@ -470,6 +470,7 @@ const utils = __importStar(__nccwpck_require__(9277));
 function run() {
     var _a;
     return __awaiter(this, void 0, void 0, function* () {
+        let dispatched = false;
         try {
             // Check required context properties exist (satisfy type checking)
             if (!github.context.payload.action ||
@@ -610,6 +611,7 @@ function run() {
                 core.debug(`Slash command payload: ${(0, util_1.inspect)(clientPayload.slash_command)}`);
                 // Dispatch the command
                 yield githubHelper.createDispatch(cmd, clientPayload);
+                dispatched = true;
             }
             // Add the "rocket" reaction to the comment
             if (inputs.reactions)
@@ -629,6 +631,15 @@ function run() {
             }
             else {
                 core.setFailed(message);
+            }
+        }
+        finally {
+            try {
+                core.setOutput('dispatched', dispatched);
+            }
+            catch (error) {
+                // The action still does its job without this output, so don't fail the run
+                core.warning(`Failed to set the 'dispatched' output: ${utils.getErrorMessage(error)}`);
             }
         }
     });

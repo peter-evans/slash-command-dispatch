@@ -143,6 +143,33 @@ If you already have `workflow_dispatch` workflows, you can execute them with sla
 | Slash commands can only execute workflows in the target repository's default branch. | Slash commands can execute workflows in any branch using the `ref` named argument. The reference can be a branch, tag, or a commit SHA. This can be useful to test workflows in PR branches before merging. |
 | Immediate command validation feedback is unavailable when creating the dispatch event. | Immediate command [validation feedback](docs/workflow-dispatch.md#validation-errors) is available as an action output. |
 
+### Action outputs
+
+The following outputs can be used by subsequent workflow steps.
+
+- `dispatched` - Whether the command was dispatched at least once; `true` or `false`. It doesn't say whether a workflow ran.
+- `error-message` - Validation errors when using `workflow` dispatch. See [validation errors](docs/workflow-dispatch.md#validation-errors) for further details.
+
+`dispatched` is also `false` for comments that aren't slash commands. The following example checks for that, and replies if a command isn't registered or the user doesn't have permission to use it.
+Note that in order to read the step outputs the action step must have an id.
+
+```yml
+      - name: Slash Command Dispatch
+        id: scd
+        uses: peter-evans/slash-command-dispatch@v5
+        with:
+          token: ${{ secrets.PAT }}
+          commands: |
+            deploy
+
+      - name: Reply if the command was not dispatched
+        if: steps.scd.outputs.dispatched == 'false' && !steps.scd.outputs.error-message && startsWith(github.event.comment.body, '/')
+        uses: peter-evans/create-or-update-comment@v5
+        with:
+          issue-number: ${{ github.event.issue.number }}
+          body: That command isn't available, or you don't have permission to use it.
+```
+
 ### How comments are parsed for slash commands
 
 Slash commands must be placed in the first line of the comment to be interpreted as a command.
